@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from nba_predictor.agents.predictor.agent import MODEL, Prediction
 from nba_predictor.games import recent_games, rest_days, season_record
 from nba_predictor.injuries import missing_players
+from nba_predictor.utils.config import config as app_config
 
 
 class Report(BaseModel):
@@ -17,7 +18,9 @@ class Report(BaseModel):
 
     home_team: str = Field(description="The home team, spelled as in the tool's answer.")
     away_team: str = Field(description="The away team, spelled as in the tool's answer.")
-    findings: list[str] = Field(description="Two to four facts that matter most, each with numbers from the tools.")
+    findings: list[str] = Field(
+        description="Two to four facts that matter most, each with numbers from the tools."
+    )
     helps: Literal["home", "away", "neither"] = Field(description="The team this evidence helps.")
     size: Literal["none", "small", "medium", "large"] = Field(description="How much it helps that team.")
 
@@ -69,55 +72,55 @@ that number, and move away from it only as far as the evidence allows. A
 chance above 85 or below 15 percent should be rare.
 """
 
-SETTINGS = types.GenerateContentConfig(temperature=0)
+SETTINGS = types.GenerateContentConfig(temperature=app_config["llm"]["temperature"])
 
 form_agent = Agent(
-    name = "form_agent",
-    model = MODEL,
-    description = "Studies how well both teams play.",
-    instruction = SPECIALIST_RULES.format(topic = "how well both teams play", advice = FORM_ADVICE),
-    tools = [season_record, recent_games],
-    output_schema = Report,
-    generate_content_config = SETTINGS,
+    name="form_agent",
+    model=MODEL,
+    description="Studies how well both teams play.",
+    instruction=SPECIALIST_RULES.format(topic="how well both teams play", advice=FORM_ADVICE),
+    tools=[season_record, recent_games],
+    output_schema=Report,
+    generate_content_config=SETTINGS,
 )
 
 injury_agent = Agent(
-    name = "injury_agent",
-    model = MODEL,
-    description = "Studies who is missing.",
-    instruction = SPECIALIST_RULES.format(topic = "who is missing", advice = INJURY_ADVICE),
-    tools = [missing_players],
-    output_schema = Report,
-    generate_content_config = SETTINGS,
+    name="injury_agent",
+    model=MODEL,
+    description="Studies who is missing.",
+    instruction=SPECIALIST_RULES.format(topic="who is missing", advice=INJURY_ADVICE),
+    tools=[missing_players],
+    output_schema=Report,
+    generate_content_config=SETTINGS,
 )
 
 rest_agent = Agent(
-    name = "rest_agent",
-    model = MODEL,
-    description = "Studies how rested both teams are.",
-    instruction = SPECIALIST_RULES.format(topic = "how rested both teams are", advice = REST_ADVICE),
-    tools = [rest_days],
-    output_schema = Report,
-    generate_content_config = SETTINGS
+    name="rest_agent",
+    model=MODEL,
+    description="Studies how rested both teams are.",
+    instruction=SPECIALIST_RULES.format(topic="how rested both teams are", advice=REST_ADVICE),
+    tools=[rest_days],
+    output_schema=Report,
+    generate_content_config=SETTINGS,
 )
 
 judge = Agent(
-    name = "judge",
-    model = MODEL,
-    description = "Weighs the reports and predicts the result.",
-    instruction = JUDGE_RULES,
-    output_schema = Prediction,
-    generate_content_config = SETTINGS,
+    name="judge",
+    model=MODEL,
+    description="Weighs the reports and predicts the result.",
+    instruction=JUDGE_RULES,
+    output_schema=Prediction,
+    generate_content_config=SETTINGS,
 )
 
-join_reports = JoinNode(name = "join_reports")
+join_reports = JoinNode(name="join_reports")
 
 root_agent = Workflow(
-    name = "team",
-    edges = [
+    name="team",
+    edges=[
         ("START", form_agent, join_reports),
         ("START", injury_agent, join_reports),
         ("START", rest_agent, join_reports),
-        (join_reports, judge)
+        (join_reports, judge),
     ],
 )

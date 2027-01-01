@@ -1,17 +1,20 @@
 """The season's NBA games, from ESPN."""
 
 from datetime import date, datetime, timedelta
-from cachetools.func import ttl_cache
 from zoneinfo import ZoneInfo
 
 import httpx
+from cachetools.func import ttl_cache
+
+from nba_predictor.utils.config import config as app_config
 
 GAMES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 MONTHS = ("202610", "202611", "202612", "202701", "202702", "202703", "202704")
 US = ZoneInfo("America/New_York")
 RECENT = 10
 
-@ttl_cache(ttl=600)
+
+@ttl_cache(ttl=app_config["espn"]["cache_seconds"])
 def load_games():
     """Get every NBA game played this season.
 
@@ -26,20 +29,28 @@ def load_games():
     for month in MONTHS:
         if month > datetime.now(US).strftime("%Y%m"):
             break
-        response = httpx.get(GAMES_URL, params = {"dates": month, "limit": 500}, timeout=20)
+        response = httpx.get(
+            GAMES_URL, params={"dates": month, "limit": 500}, timeout=app_config["espn"]["timeout_seconds"]
+        )
         response.raise_for_status()
-        for event in response.json()['events']:
-            if event["status"]["type"]["name"] != "STATUS_FINAL" or event["season"]["slug"] != "regular-season":
+        for event in response.json()["events"]:
+            if (
+                event["status"]["type"]["name"] != "STATUS_FINAL"
+                or event["season"]["slug"] != "regular-season"
+            ):
                 continue
             sides = {side["homeAway"]: side for side in event["competitions"][0]["competitors"]}
-            games.append({
-                "date": datetime.fromisoformat(event["date"]).astimezone(US).strftime("%Y-%m-%d"),
-                "home": sides["home"]["team"]["displayName"],
-                "away": sides["away"]["team"]["displayName"],
-                "home_points": int(sides["home"]["score"]),
-                "away_points": int(sides["away"]["score"]),
-            })
+            games.append(
+                {
+                    "date": datetime.fromisoformat(event["date"]).astimezone(US).strftime("%Y-%m-%d"),
+                    "home": sides["home"]["team"]["displayName"],
+                    "away": sides["away"]["team"]["displayName"],
+                    "home_points": int(sides["home"]["score"]),
+                    "away_points": int(sides["away"]["score"]),
+                }
+            )
     return games
+
 
 def team_view(game, team):
     """Describe a game from one team's side.
@@ -52,12 +63,12 @@ def team_view(game, team):
         A dict with the date, opponent, venue, points for and against,
         and the result: win or loss.
     """
-    if game['home'] == team:
-        venue = 'home'
-        other = 'away'
+    if game["home"] == team:
+        venue = "home"
+        other = "away"
     else:
         venue = "away"
-        other = 'home'
+        other = "home"
     points_for = game[f"{venue}_points"]
     points_against = game[f"{other}_points"]
     if points_for > points_against:
@@ -73,6 +84,7 @@ def team_view(game, team):
         "result": result,
     }
 
+
 def all_games(team):
     """Get every game a team has played this season, from its own side.
 
@@ -86,14 +98,19 @@ def all_games(team):
         to choose from.
     """
     games = load_games()
-    names = sorted(set(game['home'] for game in games))
+    names = sorted(set(game["home"] for game in games))
     team = team.strip().lower()
     matches = [name for name in names if team in name.lower()]
     if len(matches) != 1:
-        return {"status": "error", "message": f"{team} doesn't match exactly one team. Use a name from the list.", "teams": matches or names}
+        return {
+            "status": "error",
+            "message": f"{team} doesn't match exactly one team. Use a name from the list.",
+            "teams": matches or names,
+        }
     name = matches[0]
-    played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
+    played = [team_view(game, name) for game in games if game["home"] == name or game["away"] == name]
     return {"status": "success", "team": name, "games": played}
+
 
 def recent_games(team: str) -> dict:
     """Get an NBA team's last ten games.
@@ -107,9 +124,10 @@ def recent_games(team: str) -> dict:
         choose from.
     """
     found = all_games(team)
-    if found['status'] == "error":
+    if found["status"] == "error":
         return found
     return {"status": "success", "team": found["team"], "games": found["games"][-RECENT:]}
+
 
 def record(played):
     """Sum up a list of games.
@@ -123,13 +141,16 @@ def record(played):
     """
     if not played:
         return {"games": 0}
-    results = [game['result'] for game in played]
+    results = [game["result"] for game in played]
     return {
         "games": len(played),
         "wins": results.count("win"),
         "losses": results.count("loss"),
-        "average_margin": round(sum(game["points_for"] - game["points_against"] for game in played) / len(played), 1),
+        "average_margin": round(
+            sum(game["points_for"] - game["points_against"] for game in played) / len(played), 1
+        ),
     }
+
 
 def season_record(team: str) -> dict:
     """Get an NBA team's record this season, at home and away.
@@ -143,11 +164,12 @@ def season_record(team: str) -> dict:
         isn't clear, an error with the names to choose from.
     """
     found = all_games(team)
-    if found['status'] == "error":
+    if found["status"] == "error":
         return found
-    home = [game for game in found['games'] if game['venue'] == "home"]
-    away = [game for game in found['games'] if game['venue'] == "away"]
+    home = [game for game in found["games"] if game["venue"] == "home"]
+    away = [game for game in found["games"] if game["venue"] == "away"]
     return {"status": "success", "team": found["team"], "home": record(home), "away": record(away)}
+
 
 def upcoming_games():
     """Get this month's NBA games that haven't started yet.
@@ -160,23 +182,30 @@ def upcoming_games():
         httpx.HTTPError: If ESPN can't be reached.
     """
     now = datetime.now(US)
-    response = httpx.get(GAMES_URL, params={"dates": now.strftime("%Y%m"), "limit": 500}, timeout = 20)
+    response = httpx.get(
+        GAMES_URL,
+        params={"dates": now.strftime("%Y%m"), "limit": 500},
+        timeout=app_config["espn"]["timeout_seconds"],
+    )
     response.raise_for_status()
     games = []
-    for event in response.json()['events']:
-        if event['status']['type']['name'] != "STATUS_SCHEDULED":
+    for event in response.json()["events"]:
+        if event["status"]["type"]["name"] != "STATUS_SCHEDULED":
             continue
         tipoff = datetime.fromisoformat(event["date"]).astimezone(US)
         if tipoff <= now:
             continue
         sides = {side["homeAway"]: side for side in event["competitions"][0]["competitors"]}
-        games.append({
-            "tipoff": tipoff.isoformat(),
-            "date": tipoff.strftime("%Y-%m-%d"),
-            "home": sides["home"]["team"]["displayName"],
-            "away": sides["away"]["team"]["displayName"],
-        })
+        games.append(
+            {
+                "tipoff": tipoff.isoformat(),
+                "date": tipoff.strftime("%Y-%m-%d"),
+                "home": sides["home"]["team"]["displayName"],
+                "away": sides["away"]["team"]["displayName"],
+            }
+        )
     return games
+
 
 def rest_days(team: str) -> dict:
     """Get how rested an NBA team is for its next game.
@@ -191,13 +220,15 @@ def rest_days(team: str) -> dict:
         names to choose from.
     """
     found = all_games(team)
-    if found['status'] == "error":
+    if found["status"] == "error":
         return found
-    coming = [game for game in upcoming_games() if game['home'] == found['team'] or game['away'] == found['team']]
+    coming = [
+        game for game in upcoming_games() if game["home"] == found["team"] or game["away"] == found["team"]
+    ]
     if not coming:
         return {"status": "error", "message": f"{found['team']} has no more games this month."}
-    next_date = date.fromisoformat(coming[0]['date'])
-    dates = [date.fromisoformat(game['date']) for game in found['games']]
+    next_date = date.fromisoformat(coming[0]["date"])
+    dates = [date.fromisoformat(game["date"]) for game in found["games"]]
     days_off = (next_date - dates[-1]).days - 1
     week = [day for day in dates if day >= next_date - timedelta(days=7)]
     return {
@@ -207,7 +238,8 @@ def rest_days(team: str) -> dict:
         "days_off": days_off,
         "games_in_last_7_days": len(week),
     }
-        
+
+
 if __name__ == "__main__":
     for name in ("spurs", "wizards"):
         result = rest_days(name)

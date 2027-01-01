@@ -148,7 +148,9 @@ Part of a name is enough, such as "Lakers". If it fits no team or more than one,
 nba-specialist-agents/
 │
 ├── README.md
+├── .github/workflows/ci.yml     # GitHub runs ruff and the offline tests on every push
 ├── pyproject.toml               # Package settings: name, dependencies, pytest and ruff config
+├── config.yaml                  # Model, temperature, predictions at once, ESPN timeout and cache time
 ├── .env                         # Not committed: the Gemini API key
 │
 ├── src/nba_predictor/           # The installable package: import nba_predictor
@@ -156,13 +158,14 @@ nba-specialist-agents/
 │   ├── injuries.py              # Player averages and the injury tool
 │   ├── predict.py               # Asks both versions, saves their predictions
 │   ├── score.py                 # Brier scores against the real results
+│   ├── utils/config.py          # Reads config.yaml
 │   └── agents/
 │       ├── predictor/           # The single agent
 │       └── team/                # Three specialists and the judge
 │
 ├── data/predictions.jsonl       # Every saved prediction
 │
-└── tests/                       # 28 offline tests in 6 files
+└── tests/                       # 32 offline tests in 7 files
 ```
 
 | Part | Lines (rounded) |
@@ -259,7 +262,7 @@ The team was closer to 50–50 in five of the six games, and the same in the oth
 
 ## Testing
 
-**28 tests pass in about two seconds**, with no downloads, no real model calls and no API key.
+**32 tests pass in about two seconds**, with no downloads, no real model calls and no API key.
 
 | Area | Tests |
 |---|---|
@@ -269,10 +272,22 @@ The team was closer to 50–50 in five of the six games, and the same in the oth
 | Predicting a night | 3 |
 | Single agent | 3 |
 | Specialist team, with a fake model | 2 |
+| Settings read from `config.yaml` | 4 |
 
 ```powershell
-python -m pytest
+python -m pytest -m "not llm"
 ```
+
+`-m "not llm"` skips any test marked `llm`, which would call Gemini. None are marked yet, so today it runs all 32.
+
+Before pushing, the same checks GitHub runs:
+
+```powershell
+ruff check .
+ruff format --check .
+```
+
+**CI:** every push to `main` and every pull request runs these checks on GitHub (`.github/workflows/ci.yml`). `GOOGLE_API_KEY` comes from the repository secret, never from a file.
 
 **The tests were tested too.** 22 bugs were planted one at a time in copies of the code, and the tests caught all 22. These rounds were run by hand and are not part of the repository.
 
