@@ -35,7 +35,10 @@ def test_both_versions_are_saved_once(tmp_path, monkeypatch):
     monkeypatch.setattr(predict, "ask", fake_ask(asked))
     asyncio.run(predict.predict_round([game("2027-01-05")], path))
     asyncio.run(predict.predict_round([game("2027-01-05")], path))
-    assert sorted(asked) == [("predictor", "Miami Heat vs Chicago Bulls"), ("team", "Miami Heat vs Chicago Bulls")]
+    assert sorted(asked) == [
+        ("predictor", "Miami Heat vs Chicago Bulls"),
+        ("team", "Miami Heat vs Chicago Bulls"),
+    ]
     first = rows(path)[0]
     assert first["date"] == "2027-01-05" and first["home"] == "Miami Heat"
     assert first["prediction"] == {"home_win": 60} and first["saved_at"][-6:] in ("-05:00", "-04:00")

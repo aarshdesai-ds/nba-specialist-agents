@@ -48,13 +48,11 @@ chance above 85 or below 15 percent should be rare.
 """
 
 root_agent = Agent(
-    name = "predictor",
-    model = MODEL,
-    description = "Predicts the result of an NBA game.",
-    instruction = PREDICT_RULES,
-    tools = [season_record, recent_games, missing_players, rest_days],
-    output_schema = Prediction,
-    generate_content_config = types.GenerateContentConfig(
-        temperature = app_config["llm"]["temperature"]
-    )
+    name="predictor",
+    model=MODEL,
+    description="Predicts the result of an NBA game.",
+    instruction=PREDICT_RULES,
+    tools=[season_record, recent_games, missing_players, rest_days],
+    output_schema=Prediction,
+    generate_content_config=types.GenerateContentConfig(temperature=app_config["llm"]["temperature"]),
 )

@@ -23,6 +23,7 @@ VERSIONS = (predictor, team)
 AT_ONCE = app_config["predict"]["at_once"]
 PREDICTIONS_FILE = PROJECT_DIR / "data" / "predictions.jsonl"
 
+
 async def ask(agent, message):
     """Ask one version to predict a game.
 
@@ -37,9 +38,9 @@ async def ask(agent, message):
         the "error" or None, "input_tokens", "output_tokens" and
         "seconds".
     """
-    runner = InMemoryRunner(agent = agent, app_name= APP_NAME)
-    session = await runner.session_service.create_session(app_name = APP_NAME, user_id= USER_ID)
-    content = types.Content(role = "user", parts = [types.Part(text = message)])
+    runner = InMemoryRunner(agent=agent, app_name=APP_NAME)
+    session = await runner.session_service.create_session(app_name=APP_NAME, user_id=USER_ID)
+    content = types.Content(role="user", parts=[types.Part(text=message)])
     answer = None
     error = None
     text = None
@@ -69,6 +70,7 @@ async def ask(agent, message):
         "seconds": round(time.perf_counter() - start, 1),
     }
 
+
 async def predict_round(games, path):
     """Ask both versions about every game and save their predictions.
 
@@ -79,28 +81,35 @@ async def predict_round(games, path):
         games: The games, from upcoming_games.
         path: The file to save to, with one prediction on each line.
     """
-    path.parent.mkdir(parents = True, exist_ok = True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if path.exists():
-        for line in path.read_text(encoding = "utf-8").split("\n"):
+        for line in path.read_text(encoding="utf-8").split("\n"):
             if line.strip():
                 saved = json.loads(line)
-                done.add((saved['date'], saved["version"], saved["home"], saved["away"]))
+                done.add((saved["date"], saved["version"], saved["home"], saved["away"]))
 
     limit = asyncio.Semaphore(AT_ONCE)
 
     async def ask_one(agent, game):
         async with limit:
             result = await ask(agent, f"{game['home']} vs {game['away']}")
-        if result['prediction'] is None:
+        if result["prediction"] is None:
             print(agent.name, game["home"], "vs", game["away"], "FAILED", result["error"])
             return
         saved = {"version": agent.name, **game, "saved_at": datetime.now(US).isoformat(), **result}
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps(saved, ensure_ascii=False) + "\n")
             print(agent.name, game["home"], "vs", game["away"], result["prediction"]["home_win"])
-    waiting = [ask_one(agent, game) for game in games for agent in VERSIONS if (game['date'], agent.name, game['home'], game['away']) not in done]
+
+    waiting = [
+        ask_one(agent, game)
+        for game in games
+        for agent in VERSIONS
+        if (game["date"], agent.name, game["home"], game["away"]) not in done
+    ]
     await asyncio.gather(*waiting)
+
 
 if __name__ == "__main__":
     load_dotenv(PROJECT_DIR / ".env")

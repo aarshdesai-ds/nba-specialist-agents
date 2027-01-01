@@ -40,7 +40,9 @@ def test_it_scores_the_nba_and_not_soccer():
     assert score.PREDICTIONS_FILE == predict.PREDICTIONS_FILE
 
 
-@pytest.mark.parametrize("chance, home_won, expected", [(100, True, 0), (100, False, 1), (30, False, 0.09), (30, True, 0.49)])
+@pytest.mark.parametrize(
+    "chance, home_won, expected", [(100, True, 0), (100, False, 1), (30, False, 0.09), (30, True, 0.49)]
+)
 def test_a_score_grows_with_the_mistake(chance, home_won, expected):
     assert score.brier_score(chance, home_won) == expected
 
