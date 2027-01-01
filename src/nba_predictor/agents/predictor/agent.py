@@ -6,8 +6,9 @@ from pydantic import BaseModel, Field
 
 from nba_predictor.games import recent_games, rest_days, season_record
 from nba_predictor.injuries import missing_players
+from nba_predictor.utils.config import config as app_config
 
-MODEL = "gemini-3.8-flash"
+MODEL = app_config["llm"]["model"]
 
 
 class Prediction(BaseModel):
@@ -54,6 +55,6 @@ root_agent = Agent(
     tools = [season_record, recent_games, missing_players, rest_days],
     output_schema = Prediction,
     generate_content_config = types.GenerateContentConfig(
-        temperature = 0
+        temperature = app_config["llm"]["temperature"]
     )
 )

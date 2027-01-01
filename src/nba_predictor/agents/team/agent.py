@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from nba_predictor.agents.predictor.agent import MODEL, Prediction
 from nba_predictor.games import recent_games, rest_days, season_record
 from nba_predictor.injuries import missing_players
+from nba_predictor.utils.config import config as app_config
 
 
 class Report(BaseModel):
@@ -69,7 +70,7 @@ that number, and move away from it only as far as the evidence allows. A
 chance above 85 or below 15 percent should be rare.
 """
 
-SETTINGS = types.GenerateContentConfig(temperature=0)
+SETTINGS = types.GenerateContentConfig(temperature=app_config["llm"]["temperature"])
 
 form_agent = Agent(
     name = "form_agent",

@@ -1,0 +1,15 @@
+# NBA predictor settings. Three numbers stay in the code, because the
+# model's instructions say them in words: the last ten games (RECENT in
+# games.py), the 51 percent baseline (GUESS in score.py) and the 7 days
+# in rest_days.
+
+llm:                          # all five agents
+  model: gemini-3.8-flash
+  temperature: 0
+
+predict:
+  at_once: 4                  # how many predictions run at the same time
+
+espn:
+  timeout_seconds: 20
+  cache_seconds: 600          # how long the games and player averages are kept before asking ESPN again

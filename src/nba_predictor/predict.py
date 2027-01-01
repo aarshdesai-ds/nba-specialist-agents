@@ -14,12 +14,13 @@ from nba_predictor.agents.predictor.agent import Prediction
 from nba_predictor.agents.predictor.agent import root_agent as predictor
 from nba_predictor.agents.team.agent import root_agent as team
 from nba_predictor.games import US, upcoming_games
+from nba_predictor.utils.config import config as app_config
 
 APP_NAME = "nba_predictor"
 USER_ID = "predictions"
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 VERSIONS = (predictor, team)
-AT_ONCE = 4
+AT_ONCE = app_config["predict"]["at_once"]
 PREDICTIONS_FILE = PROJECT_DIR / "data" / "predictions.jsonl"
 
 async def ask(agent, message):

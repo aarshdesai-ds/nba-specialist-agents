@@ -6,12 +6,14 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from nba_predictor.utils.config import config as app_config
+
 GAMES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 MONTHS = ("202610", "202611", "202612", "202701", "202702", "202703", "202704")
 US = ZoneInfo("America/New_York")
 RECENT = 10
 
-@ttl_cache(ttl=600)
+@ttl_cache(ttl=app_config["espn"]["cache_seconds"])
 def load_games():
     """Get every NBA game played this season.
 
@@ -26,7 +28,7 @@ def load_games():
     for month in MONTHS:
         if month > datetime.now(US).strftime("%Y%m"):
             break
-        response = httpx.get(GAMES_URL, params = {"dates": month, "limit": 500}, timeout=20)
+        response = httpx.get(GAMES_URL, params = {"dates": month, "limit": 500}, timeout=app_config["espn"]["timeout_seconds"])
         response.raise_for_status()
         for event in response.json()['events']:
             if event["status"]["type"]["name"] != "STATUS_FINAL" or event["season"]["slug"] != "regular-season":
@@ -160,7 +162,7 @@ def upcoming_games():
         httpx.HTTPError: If ESPN can't be reached.
     """
     now = datetime.now(US)
-    response = httpx.get(GAMES_URL, params={"dates": now.strftime("%Y%m"), "limit": 500}, timeout = 20)
+    response = httpx.get(GAMES_URL, params={"dates": now.strftime("%Y%m"), "limit": 500}, timeout = app_config["espn"]["timeout_seconds"])
     response.raise_for_status()
     games = []
     for event in response.json()['events']:

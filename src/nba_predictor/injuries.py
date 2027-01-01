@@ -4,13 +4,14 @@ from cachetools.func import ttl_cache
 import httpx
 
 from nba_predictor.games import all_games
+from nba_predictor.utils.config import config as app_config
 
 INJURIES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
 AVERAGES_URL = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/statistics/byathlete"
 AVERAGES_PARAMS = {"season": 2027, "seasontype": 2, "isqualified": "false", "limit": 1000}
 NO_GAMES = {"games_played": 0, "average_minutes": 0, "average_points": 0}
 
-@ttl_cache(ttl=600)
+@ttl_cache(ttl=app_config["espn"]["cache_seconds"])
 def load_averages():
     """Get every player's averages this season.
 
@@ -21,7 +22,7 @@ def load_averages():
     Raises:
         httpx.HTTPError: If ESPN can't be reached.
     """
-    response = httpx.get(AVERAGES_URL, params = AVERAGES_PARAMS, timeout = 20)
+    response = httpx.get(AVERAGES_URL, params = AVERAGES_PARAMS, timeout = app_config["espn"]["timeout_seconds"])
     response.raise_for_status()
     averages = {}
     for player in response.json()['athletes']:
@@ -49,7 +50,7 @@ def missing_players(team: str) -> dict:
     found = all_games(team)
     if found['status'] == "error":
         return found
-    response = httpx.get(INJURIES_URL, timeout = 20)
+    response = httpx.get(INJURIES_URL, timeout = app_config["espn"]["timeout_seconds"])
     response.raise_for_status()
     players = []
     averages = load_averages()
