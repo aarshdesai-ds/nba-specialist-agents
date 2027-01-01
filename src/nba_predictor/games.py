@@ -40,7 +40,63 @@ def load_games():
             })
     return games
 
-if __name__ == "__main__":
+def team_view(game, team):
+    """Describe a game from one team's side.
+
+    Args:
+        game: A game from load_games.
+        team: One of its two teams.
+
+    Returns:
+        A dict with the date, opponent, venue, points for and against,
+        and the result: win or loss.
+    """
+    if game['home'] == team:
+        venue = 'home'
+        other = 'away'
+    else:
+        venue = "away"
+        other = 'home'
+    points_for = game[f"{venue}_points"]
+    points_against = game[f"{other}_points"]
+    if points_for > points_against:
+        result = "win"
+    else:
+        result = "loss"
+    return {
+        "date": game["date"],
+        "opponent": game[other],
+        "venue": venue,
+        "points_for": points_for,
+        "points_against": points_against,
+        "result": result,
+    }
+
+def all_games(team):
+    """Get every game a team has played this season, from its own side.
+
+    Args:
+        team: The team's name or part of it, as a person or a model wrote
+            it.
+
+    Returns:
+        A dict with the team's full name and its games, oldest first. If
+        the name doesn't match exactly one team, an error with the names
+        to choose from.
+    """
     games = load_games()
-    print(len(games))
-    print(games[0])
+    names = sorted(set(game['home'] for game in games))
+    team = team.strip().lower()
+    matches = [name for name in names if team in name.lower()]
+    if len(matches) != 1:
+        return {"status": "error", "message": f"{team} doesn't match exactly one team. Use a name from the list.", "teams": matches or names}
+    name = matches[0]
+    played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
+    return {"status": "success", "team": name, "games": played}
+
+if __name__ == "__main__":
+    found = all_games(" lakers ")
+    print(found["team"], len(found["games"]))
+    print(found["games"][-1])
+    print(all_games("nets")["teams"])
+    print(len(all_games("Los Angeles Clippers")["teams"]))

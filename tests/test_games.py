@@ -73,3 +73,53 @@ def test_a_broken_website_raises_an_error(espn):
     espn["status"] = 503
     with pytest.raises(httpx.HTTPError):
         games.load_games()
+
+
+def played(day, home, away, home_points, away_points):
+    return {
+        "date": f"2026-11-{day:02}",
+        "home": home,
+        "away": away,
+        "home_points": home_points,
+        "away_points": away_points,
+    }
+
+
+NETS, HORNETS, LAKERS = "Brooklyn Nets", "Charlotte Hornets", "Los Angeles Lakers"
+SEASON = [
+    played(1, NETS, HORNETS, 100, 90),
+    played(2, LAKERS, NETS, 120, 101),
+    played(3, HORNETS, LAKERS, 99, 105),
+]
+
+
+def test_a_team_is_found_by_part_of_its_name(monkeypatch):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.all_games(" LAKERS ")
+    assert answer["status"] == "success" and answer["team"] == LAKERS
+    assert answer["games"] == [
+        {
+            "date": "2026-11-02",
+            "opponent": NETS,
+            "venue": "home",
+            "points_for": 120,
+            "points_against": 101,
+            "result": "win",
+        },
+        {
+            "date": "2026-11-03",
+            "opponent": HORNETS,
+            "venue": "away",
+            "points_for": 105,
+            "points_against": 99,
+            "result": "win",
+        },
+    ]
+    assert [game["result"] for game in games.all_games("brooklyn")["games"]] == ["win", "loss"]
+
+
+@pytest.mark.parametrize("name, teams", [("nets", [NETS, HORNETS]), ("Bulls", [NETS, HORNETS, LAKERS])])
+def test_an_unclear_name_gets_the_names_to_choose_from(monkeypatch, name, teams):
+    monkeypatch.setattr(games, "load_games", lambda: SEASON)
+    answer = games.all_games(name)
+    assert answer["status"] == "error" and answer["teams"] == teams
