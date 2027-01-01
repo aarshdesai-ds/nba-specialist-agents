@@ -9,6 +9,7 @@ import httpx
 GAMES_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 MONTHS = ("202610", "202611", "202612", "202701", "202702", "202703", "202704")
 US = ZoneInfo("America/New_York")
+RECENT = 10
 
 @lru_cache
 def load_games():
@@ -94,9 +95,64 @@ def all_games(team):
     played = [team_view(game, name) for game in games if game['home'] == name or game['away'] == name]
     return {"status": "success", "team": name, "games": played}
 
+def recent_games(team: str) -> dict:
+    """Get an NBA team's last ten games.
+
+    Args:
+        team: The team's name, such as Boston Celtics or Lakers.
+
+    Returns:
+        The games, oldest first, with the points and result from the
+        team's side. If the name isn't clear, an error with the names to
+        choose from.
+    """
+    found = all_games(team)
+    if found['status'] == "error":
+        return found
+    return {"status": "success", "team": found["team"], "games": found["games"][-RECENT:]}
+
+def record(played):
+    """Sum up a list of games.
+
+    Args:
+        played: Games from all_games.
+
+    Returns:
+        How many games there were, the wins and losses, and the average
+        margin: points scored minus points allowed.
+    """
+    if not played:
+        return {"games": 0}
+    results = [game['result'] for game in played]
+    return {
+        "games": len(played),
+        "wins": results.count("win"),
+        "losses": results.count("loss"),
+        "average_margin": round(sum(game["points_for"] - game["points_against"] for game in played) / len(played), 1),
+    }
+
+def season_record(team: str) -> dict:
+    """Get an NBA team's record this season, at home and away.
+
+    Args:
+        team: The team's name, such as Boston Celtics or Lakers.
+
+    Returns:
+        For home and away games separately: the wins, losses and average
+        margin, which is points scored minus points allowed. If the name
+        isn't clear, an error with the names to choose from.
+    """
+    found = all_games(team)
+    if found['status'] == "error":
+        return found
+    home = [game for game in found['games'] if game['venue'] == "home"]
+    away = [game for game in found['games'] if game['venue'] == "away"]
+    return {"status": "success", "team": found["team"], "home": record(home), "away": record(away)}
+
 if __name__ == "__main__":
-    found = all_games(" lakers ")
-    print(found["team"], len(found["games"]))
-    print(found["games"][-1])
-    print(all_games("nets")["teams"])
-    print(len(all_games("Los Angeles Clippers")["teams"]))
+    print(len(recent_games("celtics")["games"]), record(recent_games("celtics")["games"]))
+    result = season_record(" lakers ")
+    print(result["team"])
+    print(result["home"])
+    print(result["away"])
+    print(season_record("nets")["status"])

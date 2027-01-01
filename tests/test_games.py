@@ -123,3 +123,25 @@ def test_an_unclear_name_gets_the_names_to_choose_from(monkeypatch, name, teams)
     monkeypatch.setattr(games, "load_games", lambda: SEASON)
     answer = games.all_games(name)
     assert answer["status"] == "error" and answer["teams"] == teams
+
+
+def test_recent_games_are_the_last_ten(monkeypatch):
+    season = [played(day, LAKERS, NETS, 100 + day, 100) for day in range(1, 13)]
+    monkeypatch.setattr(games, "load_games", lambda: season)
+    answer = games.recent_games("lakers")
+    assert answer["status"] == "success" and answer["team"] == LAKERS
+    assert [game["points_for"] for game in answer["games"]] == list(range(103, 113))
+    assert games.recent_games("x")["status"] == "error"
+
+
+def test_a_season_record_keeps_home_and_away_apart(monkeypatch):
+    season = [*SEASON, played(4, LAKERS, HORNETS, 90, 100)]
+    monkeypatch.setattr(games, "load_games", lambda: season)
+    assert games.season_record("lakers") == {
+        "status": "success",
+        "team": LAKERS,
+        "home": {"games": 2, "wins": 1, "losses": 1, "average_margin": 4.5},
+        "away": {"games": 1, "wins": 1, "losses": 0, "average_margin": 6.0},
+    }
+    monkeypatch.setattr(games, "load_games", lambda: SEASON[:2])
+    assert games.season_record("lakers")["away"] == {"games": 0}
