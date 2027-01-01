@@ -1,7 +1,7 @@
 """Who is injured, from ESPN, and how much they usually play."""
 
-from cachetools.func import ttl_cache
 import httpx
+from cachetools.func import ttl_cache
 
 from nba_predictor.games import all_games
 from nba_predictor.utils.config import config as app_config

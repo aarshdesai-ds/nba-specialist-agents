@@ -1,10 +1,10 @@
 """The season's NBA games, from ESPN."""
 
 from datetime import date, datetime, timedelta
-from cachetools.func import ttl_cache
 from zoneinfo import ZoneInfo
 
 import httpx
+from cachetools.func import ttl_cache
 
 from nba_predictor.utils.config import config as app_config
 
@@ -209,7 +209,7 @@ def rest_days(team: str) -> dict:
         "days_off": days_off,
         "games_in_last_7_days": len(week),
     }
-        
+
 if __name__ == "__main__":
     for name in ("spurs", "wizards"):
         result = rest_days(name)

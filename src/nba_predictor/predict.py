@@ -1,10 +1,10 @@
 """Predict the next round of games with both versions, before they start."""
 
 import asyncio
-import time
-from pathlib import Path
 import json
+import time
 from datetime import datetime
+from pathlib import Path
 
 from dotenv import load_dotenv
 from google.adk.runners import InMemoryRunner
@@ -86,7 +86,7 @@ async def predict_round(games, path):
             if line.strip():
                 saved = json.loads(line)
                 done.add((saved['date'], saved["version"], saved["home"], saved["away"]))
-    
+
     limit = asyncio.Semaphore(AT_ONCE)
 
     async def ask_one(agent, game):
