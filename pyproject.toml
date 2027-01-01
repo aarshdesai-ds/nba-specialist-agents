@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "A team of specialist agents that predicts NBA games"
 requires-python = ">=3.11"
 dependencies = [
+    "cachetools>=5",
     "google-adk>=2.14.0",
     "httpx",
     "python-dotenv",

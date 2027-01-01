@@ -1,7 +1,6 @@
 """Who is injured, from ESPN, and how much they usually play."""
 
-from functools import lru_cache
-
+from cachetools.func import ttl_cache
 import httpx
 
 from nba_predictor.games import all_games
@@ -11,7 +10,7 @@ AVERAGES_URL = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/n
 AVERAGES_PARAMS = {"season": 2027, "seasontype": 2, "isqualified": "false", "limit": 1000}
 NO_GAMES = {"games_played": 0, "average_minutes": 0, "average_points": 0}
 
-@lru_cache
+@ttl_cache(ttl=600)
 def load_averages():
     """Get every player's averages this season.
 

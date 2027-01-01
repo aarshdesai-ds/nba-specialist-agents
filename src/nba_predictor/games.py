@@ -1,7 +1,7 @@
 """The season's NBA games, from ESPN."""
 
 from datetime import date, datetime, timedelta
-from functools import lru_cache
+from cachetools.func import ttl_cache
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -11,7 +11,7 @@ MONTHS = ("202610", "202611", "202612", "202701", "202702", "202703", "202704")
 US = ZoneInfo("America/New_York")
 RECENT = 10
 
-@lru_cache
+@ttl_cache(ttl=600)
 def load_games():
     """Get every NBA game played this season.
 
