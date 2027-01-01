@@ -145,3 +145,22 @@ def test_a_season_record_keeps_home_and_away_apart(monkeypatch):
     }
     monkeypatch.setattr(games, "load_games", lambda: SEASON[:2])
     assert games.season_record("lakers")["away"] == {"games": 0}
+
+
+def test_only_games_that_have_not_started_are_upcoming(espn):
+    heat, bulls = ("Miami Heat", 0), ("Chicago Bulls", 0)
+    espn["202611"] = [
+        event("2026-11-14T00:30Z", heat, bulls),
+        event("2026-11-15T17:00Z", heat, bulls, status="STATUS_SCHEDULED"),
+        event("2026-11-15T20:00Z", heat, bulls, status="STATUS_POSTPONED"),
+        event("2026-11-16T01:00Z", bulls, heat, status="STATUS_SCHEDULED"),
+    ]
+    assert games.upcoming_games() == [
+        {
+            "tipoff": "2026-11-15T20:00:00-05:00",
+            "date": "2026-11-15",
+            "home": "Chicago Bulls",
+            "away": "Miami Heat",
+        }
+    ]
+    assert espn["asked"] == ["202611"]

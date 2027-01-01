@@ -149,10 +149,38 @@ def season_record(team: str) -> dict:
     away = [game for game in found['games'] if game['venue'] == "away"]
     return {"status": "success", "team": found["team"], "home": record(home), "away": record(away)}
 
+def upcoming_games():
+    """Get this month's NBA games that haven't started yet.
+
+    Returns:
+        A list of dicts, soonest first, with the tip-off time and date in
+        New York, and both teams.
+
+    Raises:
+        httpx.HTTPError: If ESPN can't be reached.
+    """
+    now = datetime.now(US)
+    response = httpx.get(GAMES_URL, params={"dates": now.strftime("%Y%m"), "limit": 500}, timeout = 20)
+    response.raise_for_status()
+    games = []
+    for event in response.json()['events']:
+        if event['status']['type']['name'] != "STATUS_SCHEDULED":
+            continue
+        tipoff = datetime.fromisoformat(event["date"]).astimezone(US)
+        if tipoff <= now:
+            continue
+        sides = {side["homeAway"]: side for side in event["competitions"][0]["competitors"]}
+        games.append({
+            "tipoff": tipoff.isoformat(),
+            "date": tipoff.strftime("%Y-%m-%d"),
+            "home": sides["home"]["team"]["displayName"],
+            "away": sides["away"]["team"]["displayName"],
+        })
+    return games
+        
 if __name__ == "__main__":
-    print(len(recent_games("celtics")["games"]), record(recent_games("celtics")["games"]))
-    result = season_record(" lakers ")
-    print(result["team"])
-    print(result["home"])
-    print(result["away"])
-    print(season_record("nets")["status"])
+    games = upcoming_games()
+    print(len(games))
+    tonight = [game for game in games if game["date"] == games[0]["date"]]
+    for game in tonight:
+        print(game["tipoff"][11:16], game["away"], "at", game["home"])
