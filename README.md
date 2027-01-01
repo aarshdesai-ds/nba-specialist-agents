@@ -148,6 +148,7 @@ Part of a name is enough, such as "Lakers". If it fits no team or more than one,
 nba-specialist-agents/
 │
 ├── README.md
+├── .github/workflows/ci.yml     # GitHub runs ruff and the offline tests on every push
 ├── pyproject.toml               # Package settings: name, dependencies, pytest and ruff config
 ├── config.yaml                  # Model, temperature, predictions at once, ESPN timeout and cache time
 ├── .env                         # Not committed: the Gemini API key
@@ -274,8 +275,19 @@ The team was closer to 50–50 in five of the six games, and the same in the oth
 | Settings read from `config.yaml` | 4 |
 
 ```powershell
-python -m pytest
+python -m pytest -m "not llm"
 ```
+
+`-m "not llm"` skips any test marked `llm`, which would call Gemini. None are marked yet, so today it runs all 32.
+
+Before pushing, the same checks GitHub runs:
+
+```powershell
+ruff check .
+ruff format --check .
+```
+
+**CI:** every push to `main` and every pull request runs these checks on GitHub (`.github/workflows/ci.yml`). `GOOGLE_API_KEY` comes from the repository secret, never from a file.
 
 **The tests were tested too.** 22 bugs were planted one at a time in copies of the code, and the tests caught all 22. These rounds were run by hand and are not part of the repository.
 
