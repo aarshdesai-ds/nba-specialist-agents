@@ -1,6 +1,6 @@
 """The season's NBA games, from ESPN."""
 
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
@@ -177,10 +177,39 @@ def upcoming_games():
             "away": sides["away"]["team"]["displayName"],
         })
     return games
+
+def rest_days(team: str) -> dict:
+    """Get how rested an NBA team is for its next game.
+
+    Args:
+        team: The team's name, such as Boston Celtics or Lakers.
+
+    Returns:
+        The team's next game, its full days off before it, and how many
+        games it played in the 7 days before. 0 days off means it plays
+        two nights in a row. If the name isn't clear, an error with the
+        names to choose from.
+    """
+    found = all_games(team)
+    if found['status'] == "error":
+        return found
+    coming = [game for game in upcoming_games() if game['home'] == found['team'] or game['away'] == found['team']]
+    if not coming:
+        return {"status": "error", "message": f"{found['team']} has no more games this month."}
+    next_date = date.fromisoformat(coming[0]['date'])
+    dates = [date.fromisoformat(game['date']) for game in found['games']]
+    days_off = (next_date - dates[-1]).days - 1
+    week = [day for day in dates if day >= next_date - timedelta(days=7)]
+    return {
+        "status": "success",
+        "team": found["team"],
+        "next_game": coming[0],
+        "days_off": days_off,
+        "games_in_last_7_days": len(week),
+    }
         
 if __name__ == "__main__":
-    games = upcoming_games()
-    print(len(games))
-    tonight = [game for game in games if game["date"] == games[0]["date"]]
-    for game in tonight:
-        print(game["tipoff"][11:16], game["away"], "at", game["home"])
+    for name in ("spurs", "wizards"):
+        result = rest_days(name)
+        print(result["team"], result["next_game"]["date"], result["days_off"], result["games_in_last_7_days"])
+    print(rest_days("nets")["status"])

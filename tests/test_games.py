@@ -164,3 +164,25 @@ def test_only_games_that_have_not_started_are_upcoming(espn):
         }
     ]
     assert espn["asked"] == ["202611"]
+
+
+def test_rest_is_counted_up_to_the_next_game(monkeypatch):
+    days = (1, 8, 12, 14)
+    monkeypatch.setattr(games, "load_games", lambda: [played(day, LAKERS, NETS, 100, 90) for day in days])
+    coming = [
+        {"tipoff": "-", "date": "2026-11-15", "home": HORNETS, "away": "Miami Heat"},
+        {"tipoff": "-", "date": "2026-11-15", "home": NETS, "away": LAKERS},
+        {"tipoff": "-", "date": "2026-11-18", "home": LAKERS, "away": HORNETS},
+    ]
+    monkeypatch.setattr(games, "upcoming_games", lambda: coming)
+    assert games.rest_days("lakers") == {
+        "status": "success",
+        "team": LAKERS,
+        "next_game": coming[1],
+        "days_off": 0,
+        "games_in_last_7_days": 3,
+    }
+    monkeypatch.setattr(games, "upcoming_games", lambda: coming[2:])
+    assert games.rest_days("lakers")["days_off"] == 3
+    monkeypatch.setattr(games, "upcoming_games", list)
+    assert games.rest_days("lakers")["status"] == "error"
